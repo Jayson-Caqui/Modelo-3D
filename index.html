@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>TRICTRAC · Prototipo 3D</title>
+<meta name="claude:search" content="Modelo 3D interactivo de la briqueta hexagonal TRICTRAC de carbón de eucalipto. Se puede girar, acercar y ver como pieza, en corte o en grupo de siete.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f8;--fg:#24334a;--card:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161c26;--fg:#e8edf4;--card:#232c3b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#161c26;--fg:#e8edf4;--card:#232c3b;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;display:flex;flex-direction:column;text-align:center}
+h1{font-size:20px;margin:12px 0 2px}p{margin:4px 8px}#v{flex:1;min-height:0;touch-action:none;cursor:grab;overflow:hidden}
+button{font:inherit;margin:4px;padding:8px 14px;border:1px solid #64748b;border-radius:8px;background:var(--card);color:var(--fg)}
+button[aria-pressed=true]{background:#334155;color:#fff}
+</style></head><body>
+<h1>TRICTRAC</h1><p>Briqueta hexagonal · 80 × 69,3 × 50 mm · orificio Ø 20 mm</p>
+<div id="v"></div>
+<div><button data-m="0">Pieza</button><button data-m="1">Corte</button><button data-m="2">Grupo de 7</button><button data-m="3">Empaque Hogar 2 kg</button><button data-m="4">Empaque Pro 10 kg</button></div>
+<p>Arrastra para girar · usa la rueda o pellizca para acercar</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const v=document.getElementById('v'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));v.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(35,1,1,3000);
+S.add(new THREE.HemisphereLight(0xffffff,0x556070,1.1));
+const L=new THREE.DirectionalLight(0xffffff,.8);L.position.set(100,200,120);S.add(L);
+const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+g.fillStyle='#262626';g.fillRect(0,0,256,256);
+for(let i=0;i<7000;i++){const k=Math.random()*90|0;g.fillStyle=`rgb(${k},${k},${k})`;g.fillRect(Math.random()*256,Math.random()*256,3,2)}
+const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.025,.025);
+const M=new THREE.MeshStandardMaterial({map:t,roughness:.9,side:THREE.DoubleSide});
+function solid(sh,mat){const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:50,bevelEnabled:false,curveSegments:48}),mat);m.rotation.x=-Math.PI/2;m.position.y=-25;return m}
+const P=(a)=>[40*Math.cos(a),40*Math.sin(a)];
+function whole(){const s=new THREE.Shape();for(let i=0;i<6;i++)s[i?'lineTo':'moveTo'](...P(i*Math.PI/3));const h=new THREE.Path();h.absarc(0,0,10,0,Math.PI*2,true);s.holes.push(h);return solid(s,M)}
+function half(){const s=new THREE.Shape();s.moveTo(40,0);for(let i=1;i<4;i++)s.lineTo(...P(i*Math.PI/3));s.lineTo(-10,0);s.absarc(0,0,10,Math.PI,0,true);s.lineTo(40,0);
+const o=new THREE.Group();o.add(solid(s,M));
+const face=new THREE.MeshStandardMaterial({color:0x777d88,roughness:1});
+for(const x of[-25,25]){const f=new THREE.Mesh(new THREE.PlaneGeometry(30,50),face);f.position.set(x,0,.2);o.add(f)}return o}
+function bag(pro){const col=pro?'#2b3643':'#c5a06a';
+const c=document.createElement('canvas');c.width=600;c.height=840;const g=c.getContext('2d');
+const r=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+const tx=(s,y,z,k='#2b2b2b')=>{g.fillStyle=k;g.font=z+'px system-ui,sans-serif';g.textAlign='center';g.fillText(s,300,y)};
+const hex=(x,y,a)=>{g.beginPath();for(let i=0;i<6;i++)g.lineTo(x+a*Math.cos(i*Math.PI/3),y+a*Math.sin(i*Math.PI/3));g.fillStyle='#222';g.fill();g.beginPath();g.arc(x,y,a/4,0,7);g.fillStyle='#e8590c';g.fill()};
+r(col,0,0,600,840);r('rgba(0,0,0,.25)',0,0,600,60);r('#f6eee1',55,130,490,630);
+hex(300,200,45);tx('TRICTRAC',310,'bold 66');tx('Briquetas de carbón de eucalipto',358,28);
+r('#fff',90,390,420,280);for(const[x,y]of[[230,480],[370,480],[160,565],[300,565],[440,565]])hex(x,y,65);
+tx('Mayor duración · Más limpio · Ecológico',725,24);
+g.fillStyle=pro?'#e8590c':'#4d7c5a';g.beginPath();g.arc(505,135,55,0,7);g.fill();tx.call;g.fillStyle='#fff';g.font='bold 32px system-ui';g.fillText(pro?'10 kg':'2 kg',505,147);
+const side=new THREE.MeshStandardMaterial({color:col,roughness:.8}),front=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:.8});
+return new THREE.Mesh(new THREE.BoxGeometry(100,140,36),[side,side,side,side,front,front])}
+const G=new THREE.Group();S.add(G);
+let rx=.6,ry=.5,d=260,base=260;
+function mode(m){G.clear();
+if(m>2)G.add(bag(m==4));else if(m==0)G.add(whole());else if(m==1)G.add(half());else{G.add(whole());for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3,w=whole();w.position.x=70*Math.cos(a);w.position.z=70*Math.sin(a);G.add(w)}}
+d=base=m==2?520:m>2?340:260;rx=m>2?.15:m==1?.45:.6;ry=m>2?-.35:m==1?.25:.5;
+document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==m));draw()}
+function draw(){const k=Math.max(1,1/C.aspect);C.position.set(0,Math.sin(rx)*d*k,Math.cos(rx)*d*k);C.lookAt(0,0,0);G.rotation.y=ry;R.render(S,C)}
+function size(){R.setSize(v.clientWidth,v.clientHeight);C.aspect=v.clientWidth/v.clientHeight||1;C.updateProjectionMatrix();draw()}
+const zoom=f=>{d=Math.min(base*2,Math.max(base*.5,d*f));draw()};
+const pts=new Map();
+v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+v.onpointerup=v.onpointercancel=e=>pts.delete(e.pointerId);
+v.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;
+if(pts.size==2){const o=[...pts.values()].find(q=>q.pointerId!=e.pointerId);zoom(Math.hypot(p.clientX-o.clientX,p.clientY-o.clientY)/(Math.hypot(e.clientX-o.clientX,e.clientY-o.clientY)||1))}
+else{ry+=(e.clientX-p.clientX)*.01;rx=Math.min(1.5,Math.max(-1.5,rx+(e.clientY-p.clientY)*.01))}pts.set(e.pointerId,e);draw()};
+v.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.08:.92)},{passive:false});
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>mode(+b.dataset.m));
+new ResizeObserver(size).observe(v);mode(0);size();
+</script></body></html>
